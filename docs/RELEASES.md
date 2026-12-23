@@ -1,6 +1,8 @@
 # Releases
 
-One row per release. The version is the major number in `package.json`; it is also the Docker image tag (`docker.io/rnair86/portfolio:<version>`) and the git tag (`v<version>`). `scripts/release.ps1` appends rows here.
+Frozen at version 3. Newer releases are GitHub Releases, created by the Deploy workflow.
+
+One row per release. The version was the major number in `package.json`; it is also the Docker image tag (`docker.io/rnair86/portfolio:<version>`) and the git tag (`v<version>`). `scripts/release.ps1` appended rows here.
 
 To roll back, point Azure at an earlier tag (see `Deployment.md`). To see what code a version contains: `git show v<version>`.
 

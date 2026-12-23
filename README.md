@@ -23,4 +23,4 @@ Open [http://localhost:3000](http://localhost:3000). The chat needs `OPENROUTER_
 - Syne + IBM Plex Sans
 - Docker image on Azure Container Apps
 
-Profile content lives in `src/data/profile.ts`. Deployment steps are in `Deployment.md`, and released versions are logged in `RELEASES.md`.
+Profile content lives in `src/data/profile.ts`. Merging to `main` deploys; see `docs/Deployment.md`. Released versions are the GitHub Releases.
