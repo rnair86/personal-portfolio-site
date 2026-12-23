@@ -6,10 +6,11 @@ import { Hero } from "@/components/Hero";
 import { Journey } from "@/components/Journey";
 import { Nav } from "@/components/Nav";
 import { Portfolio } from "@/components/Portfolio";
+import { TwinProvider } from "@/components/twin/TwinProvider";
 
 export default function Home() {
   return (
-    <>
+    <TwinProvider>
       <Nav />
       <main className="flex-1">
         <Hero />
@@ -20,6 +21,6 @@ export default function Home() {
       </main>
       <Footer />
       <DigitalTwin />
-    </>
+    </TwinProvider>
   );
 }

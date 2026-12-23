@@ -50,6 +50,11 @@ export const profile = {
       years: "2005 — 2007",
     },
   ],
+  keyFacts: [
+    "15+ years",
+    "~40% AWS cost reduction",
+    "UL certified EMV payments",
+  ],
   earlierRoles: [
     "Electronic Service Associate at Walmart, Westbury, NY (Jun 2010 — Mar 2011) — customer guidance, POS operation, asset protection.",
   ],
