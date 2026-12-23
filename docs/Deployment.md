@@ -38,7 +38,7 @@ These project files make the app deployable as a container:
 | File | Purpose |
 | --- | --- |
 | `next.config.ts` | `output: "standalone"` so `next build` emits a small self-contained server in `.next/standalone` |
-| `Dockerfile` | Three stages: install dependencies, build, then a slim runtime image that runs `node server.js` on port 3000 as the non-root `node` user |
+| `Dockerfile` | Node installs and builds; `bun compile` turns the standalone server into one executable; a small Alpine image runs it on port 3000 as the non-root `app` user |
 | `.dockerignore` | Keeps `node_modules`, `.next`, `.env*`, resumes/PDFs, and docs out of the build context |
 | `src/app/api/health/route.ts` | `GET /api/health` returns `{"ok":true}` without calling OpenRouter |
 | `src/app/api/chat/route.ts` | Reads `OPENROUTER_API_KEY` at request time and aborts the OpenRouter call after 30 seconds |
