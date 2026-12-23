@@ -1256,8 +1256,7 @@ None of these have been addressed yet.
 
 ### 8.6 Deployment and release process
 
-- **Done: version tracking.** Releases now have a version number, a git tag, and a `RELEASES.md` row, and `scripts/release.ps1` automates the build, push, and deploy.
-- **Still open: the release script has not run a real release yet.** Its `-DryRun` mode was checked, but the first real run (version 3) will be its true test. It also leaves the new `RELEASES.md` row uncommitted, by design.
+- **Done: automated releases.** Merging to `main` deploys, verifies, and creates a versioned GitHub Release (see 7.1).
 - **Still open: there is no automated pipeline.** Builds run from the developer's machine. A CI workflow that builds and deploys on a version tag would remove the manual steps, but needs a git remote and stored secrets.
 - **Still open: version 1 is untracked.** It predates git, so it cannot be rebuilt from source.
 - **Still open: the image tag is a bare number** (`:2`). The script also pushes a `:N-<sha>` tag for traceability, but only from the next release onward.
