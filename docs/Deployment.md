@@ -257,10 +257,32 @@ In GitHub:
 In Azure, add a readiness probe on `/api/health`, so a broken revision never receives traffic. Export the container definition with `az containerapp show -n nair-portfolio -g $rg --query properties.template.containers`, add the probe below, wrap it as `{"properties":{"template":{"containers":[...]}}}` in a file, and apply it with `az containerapp update -n nair-portfolio -g $rg --yaml <file>`. Image deploys keep the probe.
 
 ```json
-"probes": [{ "type": "Readiness", "httpGet": { "path": "/api/health", "port": 3000 }, "periodSeconds": 5, "failureThreshold": 6, "timeoutSeconds": 3 }]
+"probes": [{ "type": "Readiness", "httpGet": { "path": "/api/health", "port": 3000 }, "periodSeconds": 1, "failureThreshold": 30, "timeoutSeconds": 3 }]
 ```
 
-## Changing secrets
+## Cold starts
+
+The app sleeps when idle (minimum 0 replicas), so the first visit afterwards waits for a container to start.
+
+It stays awake for 15 minutes after the last request, instead of the default 5:
+
+```json
+"scale": { "minReplicas": 0, "maxReplicas": 1, "cooldownPeriod": 900 }
+```
+
+Set it the same way as the health probe, with `az containerapp update --yaml`. Time spent awake is billed at the full rate when the minimum is 0. At about 8 wake-ups a day, 15 minutes uses roughly two thirds of the monthly free allowance (an estimate); 30 minutes would exceed it.
+
+Measured on 2026-12-23, time to first byte on a cold visit:
+
+| Setup | Samples | Median | Range |
+| --- | --- | --- | --- |
+| Node, health probe every 5 s | 5 | 29.2 s | 23.0 to 31.3 s |
+| Node, health probe every 1 s | 5 | 31.6 s | 22.0 to 35.7 s |
+| Compiled Bun, probe every 1 s | 10 | 23.1 s | 15.2 to 42.6 s |
+
+A warm visit takes about 0.1 s. Only an always-on replica removes cold starts.
+
+
 
 **Rotate the OpenRouter key:** update `.env`, re-run the `secret set` command from step 5, then restart the active revision so it reads the new value:
 
