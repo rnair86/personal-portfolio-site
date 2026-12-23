@@ -27,6 +27,8 @@ export function TwinForm({ inputRef }: { inputRef?: Ref<HTMLTextAreaElement> }) 
       <textarea
         id={id}
         ref={inputRef}
+        name="question"
+        autoComplete="off"
         value={input}
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={(e) => {
@@ -44,7 +46,7 @@ export function TwinForm({ inputRef }: { inputRef?: Ref<HTMLTextAreaElement> }) 
       />
       <button
         type="submit"
-        disabled={loading || !input.trim()}
+        disabled={loading}
         className="min-h-12 border border-accent bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-deep active:bg-accent-deep disabled:opacity-60"
       >
         Ask

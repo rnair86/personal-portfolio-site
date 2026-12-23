@@ -11,8 +11,14 @@ import { TwinProvider } from "@/components/twin/TwinProvider";
 export default function Home() {
   return (
     <TwinProvider>
+      <a
+        href="#main"
+        className="btn btn-solid sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80]"
+      >
+        Skip to content
+      </a>
       <Nav />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <Hero />
         <About />
         <Journey />
