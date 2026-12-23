@@ -2,9 +2,7 @@
 # The OpenRouter key is not baked in. Pass it at run time:
 #   docker run --rm -p 3000:3000 -e OPENROUTER_API_KEY=... portfolio
 
-ARG NODE_VERSION=24.13.0-slim
-
-FROM node:${NODE_VERSION} AS dependencies
+FROM node:24.13.0-slim AS dependencies
 
 WORKDIR /app
 
@@ -13,7 +11,7 @@ COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm \
   npm ci --no-audit --no-fund
 
-FROM node:${NODE_VERSION} AS builder
+FROM node:24.13.0-slim AS builder
 
 WORKDIR /app
 
@@ -25,7 +23,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN npm run build
 
-FROM node:${NODE_VERSION} AS runner
+FROM node:24.13.0-slim AS runner
 
 WORKDIR /app
 
@@ -40,6 +38,10 @@ RUN mkdir .next && chown node:node .next
 
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+
+# Set by the pipeline; /api/health reports it.
+ARG GIT_SHA=dev
+ENV GIT_SHA=$GIT_SHA
 
 USER node
 

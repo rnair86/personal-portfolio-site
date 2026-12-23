@@ -1,0 +1,126 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+    inputs:
+      simulate_failure:
+        description: Expect a wrong version, to exercise the automatic rollback
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Shared with redeploy.yml so only one of them changes the live site at a time.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/rnair86/personal-portfolio-site
+  APP_NAME: nair-portfolio
+  RESOURCE_GROUP: rg-nair-portfolio
+  SITE_URL: https://portfolio.rnair.dev
+  AZURE_EXTENSION_USE_DYNAMIC_INSTALL: yes_without_prompt
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # A commit is built once, so a release always points at the same image.
+      - id: existing
+        run: |
+          if docker pull "$IMAGE:$GITHUB_SHA"; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.existing.outputs.found != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          build-args: GIT_SHA=${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - run: bash scripts/smoke-test.sh "$IMAGE:$GITHUB_SHA" "$GITHUB_SHA"
+      - if: steps.existing.outputs.found != 'true'
+        run: docker push "$IMAGE:$GITHUB_SHA"
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://portfolio.rnair.dev
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - env:
+          SIMULATE_FAILURE: ${{ inputs.simulate_failure }}
+        run: |
+          expected=$GITHUB_SHA
+          if [[ $SIMULATE_FAILURE == true ]]; then
+            expected=simulated-failure
+          fi
+          bash scripts/deploy-image.sh "$IMAGE:$GITHUB_SHA" "$expected"
+
+  release:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(bash scripts/next-version.sh)
+          if [[ -z $version ]]; then
+            echo "This commit is already released."
+            exit 0
+          fi
+          gh release create "$version" --target "$GITHUB_SHA" --title "$version" \
+            --generate-notes --notes "Image: \`$IMAGE:$GITHUB_SHA\`"
+
+  # Separate from deploy: an OpenRouter outage should be reported, not rolled back.
+  chat-check:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: |
+          status=$(curl --silent --show-error --max-time 60 --output answer.txt --write-out '%{http_code}' \
+            --header 'Content-Type: application/json' \
+            --data '{"messages":[{"role":"user","content":"What do you work on?"}]}' \
+            "$SITE_URL/api/chat")
+          cat answer.txt
+          if [[ $status != 200 || ! -s answer.txt ]]; then
+            echo "::error::The Digital Twin did not answer (HTTP $status). Check the OpenRouter key and credit."
+            exit 1
+          fi
