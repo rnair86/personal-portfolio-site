@@ -16,6 +16,8 @@ type Twin = {
   messages: Message[];
   loading: boolean;
   error: string | null;
+  dialogOpen: boolean;
+  setDialogOpen: (open: boolean) => void;
   send: (text: string) => void;
   reset: () => void;
 };
@@ -32,6 +34,7 @@ export function TwinProvider({ children }: { children: ReactNode }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -98,7 +101,9 @@ export function TwinProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <TwinContext value={{ messages, loading, error, send, reset }}>
+    <TwinContext
+      value={{ messages, loading, error, dialogOpen, setDialogOpen, send, reset }}
+    >
       {children}
     </TwinContext>
   );

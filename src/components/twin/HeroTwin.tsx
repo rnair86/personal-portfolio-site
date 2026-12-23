@@ -6,7 +6,7 @@ import { TwinForm } from "./TwinForm";
 import { useTwin } from "./TwinProvider";
 
 export function HeroTwin() {
-  const { messages, reset } = useTwin();
+  const { messages, reset, dialogOpen } = useTwin();
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   return (
@@ -38,7 +38,7 @@ export function HeroTwin() {
       </header>
       <div className="space-y-5 p-4 sm:p-8">
         <div>
-          <TwinConversation />
+          <TwinConversation live={!dialogOpen} />
         </div>
         <TwinForm inputRef={inputRef} />
       </div>

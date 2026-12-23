@@ -7,12 +7,18 @@ import { useTwin } from "./twin/TwinProvider";
 
 /** Floating chat, offered once the hero panel has scrolled out of view. */
 export function DigitalTwin() {
-  const { messages, loading, reset } = useTwin();
-  const [open, setOpen] = useState(false);
+  const {
+    messages,
+    loading,
+    reset,
+    dialogOpen: open,
+    setDialogOpen: setOpen,
+  } = useTwin();
   const [heroVisible, setHeroVisible] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
 
   useEffect(() => {
     const hero = document.getElementById("hero-twin");
@@ -24,25 +30,31 @@ export function DigitalTwin() {
     return () => observer.disconnect();
   }, []);
 
+  // Runs after the closed state renders, when the target is focusable again.
   useEffect(() => {
-    if (open) inputRef.current?.focus();
-  }, [open]);
+    if (open) {
+      inputRef.current?.focus();
+    } else if (wasOpen.current) {
+      const target = heroVisible
+        ? document.querySelector<HTMLElement>("#hero-twin textarea")
+        : toggleRef.current;
+      target?.focus({ preventScroll: true });
+    }
+    wasOpen.current = open;
+  }, [open, heroVisible]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
   }, [open, messages, loading]);
 
-  const close = () => {
-    setOpen(false);
-    toggleRef.current?.focus();
-  };
+  const close = () => setOpen(false);
 
   return (
     <>
       <button
         ref={toggleRef}
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen(!open)}
         aria-expanded={open}
         className={`btn btn-solid fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-[60] md:right-8 ${
           open ? "max-sm:hidden" : heroVisible ? "hidden" : ""
@@ -66,7 +78,13 @@ export function DigitalTwin() {
             </p>
             <div className="flex">
               {messages.length > 0 && (
-                <button type="button" onClick={reset} className="min-h-12 px-3 text-sm underline-offset-4 hover:underline">
+                <button
+                  type="button"
+                  onClick={() => {
+                    reset();
+                    inputRef.current?.focus();
+                  }}
+                  className="min-h-12 px-3 text-sm underline-offset-4 hover:underline">
                   Reset
                 </button>
               )}

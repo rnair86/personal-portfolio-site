@@ -27,8 +27,11 @@ function renderInline(text: string) {
   });
 }
 
-/** Greeting, suggested questions, and the message log. */
-export function TwinConversation() {
+/**
+ * Greeting, suggested questions, and the message log. Only one mounted copy may
+ * be `live`, or screen readers announce every reply twice.
+ */
+export function TwinConversation({ live = true }: { live?: boolean }) {
   const { messages, loading, error, send } = useTwin();
   const logRef = useRef<HTMLDivElement>(null);
 
@@ -62,7 +65,7 @@ export function TwinConversation() {
         </>
       )}
 
-      <div ref={logRef} tabIndex={-1} role="log" aria-busy={loading} className="space-y-4">
+      <div ref={logRef} tabIndex={-1} role={live ? "log" : undefined} aria-busy={loading} className="space-y-4">
         {messages.map((m, i) =>
           m.role === "user" ? (
             <div key={i} className="flex justify-end">
@@ -90,7 +93,7 @@ export function TwinConversation() {
       </div>
 
       {error && (
-        <p role="alert" className="mt-4 border border-ink px-3.5 py-2.5 text-sm">
+        <p role={live ? "alert" : undefined} className="mt-4 border border-ink px-3.5 py-2.5 text-sm">
           <strong className="font-semibold text-accent">Couldn&apos;t answer. </strong>
           {error}
         </p>
