@@ -91,10 +91,10 @@ export const experiences: Experience[] = [
     duration: "2 yrs 8 mos",
     location: "New York (Remote)",
     highlights: [
-      "Designed and implemented campaign features including annotated logos, banner images, ad reordering, and audience file imports via Amazon S3, improving campaign customization and resolving bottlenecks.",
-      "Migrated core campaign build system components from ASP.NET to Spring Boot with Kotlin using Clean Architecture principles.",
       "Reduced AWS costs by ~40% by consolidating infrastructure, rightsizing compute resources, and migrating from MemoryDB to ElastiCache.",
+      "Migrated core campaign build system components from ASP.NET to Spring Boot with Kotlin using Clean Architecture principles.",
       "Migrated CI/CD pipelines from TeamCity and Octopus to GitHub Actions, automating builds, package deployment, schema validation, and Helm-based EKS deployments.",
+      "Designed and implemented campaign features including annotated logos, banner images, ad reordering, and audience file imports via Amazon S3, improving campaign customization and resolving bottlenecks.",
       "Implemented SOPS for secrets management and IRSA for secure EKS access to AWS resources, strengthening security posture.",
       "Secured the image publishing pipeline by moving assets to a private S3 bucket served via CloudFront with WAF protection.",
       "Administered Kafka topics, RabbitMQ queues, SQL databases, and Redis instances, monitoring system health with Datadog and Sumo Logic.",
@@ -111,10 +111,10 @@ export const experiences: Experience[] = [
     duration: "1 yr 11 mos",
     location: "New York (Remote)",
     highlights: [
-      "Maintained and enhanced ASP.NET and ASP.NET Core services for campaign publishing, along with the legacy Silverlight applications used for campaign publishing and lifecycle management.",
-      "Transitioned publishing services from older ASP.NET and Silverlight Windows services to modern ASP.NET Core services running in Kubernetes.",
       "Developed Ad Delivery Manager, a workflow-driven publishing service built with Elsa Workflows, raising the campaign publish success rate to 99.9%.",
       "Led migration of services and infrastructure from on-premises to AWS using Terraform (EKS, RDS, MemoryDB, EC2), enhancing scalability and performance.",
+      "Transitioned publishing services from older ASP.NET and Silverlight Windows services to modern ASP.NET Core services running in Kubernetes.",
+      "Maintained and enhanced ASP.NET and ASP.NET Core services for campaign publishing, along with the legacy Silverlight applications used for campaign publishing and lifecycle management.",
       "Contributed to organization-wide Terraform modules, standardizing infrastructure deployment and compliance.",
       "Maintained Vue dashboards used to track campaign status and progress.",
     ],
@@ -140,9 +140,9 @@ export const experiences: Experience[] = [
     location: "New York (Remote)",
     highlights: [
       "Designed and developed the FirstMile series of EMV-compliant, P2PE-secured payment applications for the PrismPay Gateway.",
-      "Built FirstMile for Android in Kotlin and Java using device-specific SDKs/NDKs for PAX and Nexgo terminals, and for Miura devices in Java.",
       "Tested and validated FirstMile against EMVCo standards using the UL Brand Toolkit, and achieved UL certification.",
       "Completed EMV L3 certifications across card processors including First Data, TSYS, Chase, Vantiv, and WorldPay.",
+      "Built FirstMile for Android in Kotlin and Java using device-specific SDKs/NDKs for PAX and Nexgo terminals, and for Miura devices in Java.",
       "Enhanced the PrismPay Gateway by fixing defects and integrating new C# components.",
       "Collaborated directly with the CEO and CTO on critical bugs and feature delivery, and presented technical solutions and progress reports to executives.",
     ],
@@ -154,11 +154,11 @@ export const experiences: Experience[] = [
     duration: "4 yrs 1 mo",
     location: "Syosset, NY",
     highlights: [
+      "Led PrimePOS development, including managing offshore developers in India, and led its transition to EMV payment processing.",
+      "Implemented tokenization in PrimePOS to protect sensitive payment data in line with PCI security standards.",
       "Developed and maintained the PrimeRx pharmacy management and PrimePOS point-of-sale applications in C# with SQL Server.",
       "Led design and delivery of Prime Installer, automating deployment and reducing setup time for client installations.",
-      "Led PrimePOS development, including managing offshore developers in India, and led its transition to EMV payment processing.",
       "Integrated WorldPay into PrimePOS through FirstMile middleware, and extended payment modules to EMV transactions across gateways including XCharge, HPS, and PC Charge.",
-      "Implemented tokenization in PrimePOS to protect sensitive payment data in line with PCI security standards.",
       "Designed and deployed PrimeEsc, a WPF (MVVM Light) electronic signature capture application for Ingenico devices, used to capture HIPAA-mandated patient consent.",
       "Resolved escalated customer issues using the Visual Studio debugger and SQL Server Profiler, and mentored the label-programming team.",
     ],
@@ -182,10 +182,10 @@ export const experiences: Experience[] = [
     duration: "2 yrs 6 mos",
     location: "Syosset, NY",
     highlights: [
-      "Developed and maintained JavaScript for printing Rx labels, receipts, health insurance claim forms, MAR sheets, and physician order forms.",
       "Redesigned NH Forms into a modular structure, improving deployment speed by up to 3×.",
-      "Improved the company backup application and built an authentication service for it.",
       "Created a C# utility for Carepoints integration that scans, downloads, installs, and configures prerequisite software automatically.",
+      "Developed and maintained JavaScript for printing Rx labels, receipts, health insurance claim forms, MAR sheets, and physician order forms.",
+      "Improved the company backup application and built an authentication service for it.",
       "Supported the QA team by designing test scenarios, executing functional tests, and tracking defects in Jira.",
       "Resolved client computer hardware and printer issues.",
     ],
@@ -195,23 +195,23 @@ export const experiences: Experience[] = [
 export const portfolioPlaceholders = [
   {
     title: "Drive Plus Plus",
-    category: "Driving School Managemnt",
+    category: "Driving School Management",
     blurb:
-      "Driving School management software Written in Quarkus.",
+      "Driving school management software written in Quarkus.",
     status: "Coming soon",
   },
   {
     title: "Chanakya MCP",
     category: "MCP Server",
     blurb:
-      "MCP that indexes local code and provide context to agents about other projects in your system .",
+      "MCP that indexes local code and provide context to agents about other projects in your system.",
     status: "Coming soon",
   },
   {
     title: "Token Store",
     category: "Data Store",
     blurb:
-      "Token storage locally .. more details coming soon.",
+      "Local token storage. More details coming soon.",
     status: "Coming soon",
   },
 ] as const;
