@@ -143,9 +143,9 @@ az containerapp update `
 
 With a minimum of 0 replicas, the app scales to zero when idle and compute stays inside Azure's free monthly allowance for a low-traffic site. The first visit after an idle period takes a few seconds while a replica starts.
 
-### 7. Point the HTTP health probe at `/api/health` (optional)
+### 7. Add the health probe
 
-Container Apps adds default TCP probes on port 3000, which are enough. To use the health route instead, add a probe in the Azure portal: container app → **Containers** → **Edit and deploy** → **Health probes**, with path `/api/health` and port `3000`.
+See **Pipeline setup** above.
 
 ## Custom domain: portfolio.rnair.dev
 
@@ -254,7 +254,11 @@ In GitHub:
 - **Settings → Branches**, protect `main`: require a pull request, require the `ci` check on an up-to-date branch, include administrators.
 - **Packages → personal-portfolio-site → Package settings**, set visibility to **Public** after the first build. Azure pulls without signing in.
 
-In Azure, add a readiness probe on path `/api/health`, port `3000` (container app → **Containers** → **Edit and deploy** → **Health probes**).
+In Azure, add a readiness probe on `/api/health`, so a broken revision never receives traffic. Export the container definition with `az containerapp show -n nair-portfolio -g $rg --query properties.template.containers`, add the probe below, wrap it as `{"properties":{"template":{"containers":[...]}}}` in a file, and apply it with `az containerapp update -n nair-portfolio -g $rg --yaml <file>`. Image deploys keep the probe.
+
+```json
+"probes": [{ "type": "Readiness", "httpGet": { "path": "/api/health", "port": 3000 }, "periodSeconds": 5, "failureThreshold": 6, "timeoutSeconds": 3 }]
+```
 
 ## Changing secrets
 
