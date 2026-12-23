@@ -24,6 +24,8 @@
 
 html {
   color-scheme: light;
+  caret-color: var(--accent);
+  scrollbar-color: var(--ink-muted) var(--bg);
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: 5rem;
