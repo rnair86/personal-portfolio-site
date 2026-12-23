@@ -12,7 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Use this file to maintain this portfolio, or to turn the same codebase into a site for a different person. The inputs for a new person are a **LinkedIn profile import** (PDF or data export) and one or more **resumes**. Do not invent a career. Every sentence on the page and every fact the chat can say must come from those sources.
 
-`tutorial.md` is a beginner walkthrough of how this site was built. This file is the operating guide.
+`docs/tutorial.md` is a beginner walkthrough of how this site was built. This file is the operating guide.
 
 ## What this site is
 

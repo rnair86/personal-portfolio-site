@@ -1,0 +1,3 @@
+# Deploy on merge, verified by commit, with automatic rollback
+
+Every merge to `main` deploys, with no approval step, because one person maintains the site and manual releases were the problem being solved. Safety comes from required checks on the pull request, a smoke test of the exact image, and a post-deploy check that `/api/health` reports the shipped commit; if it does not, the previous image is restored. Images are tagged by commit SHA and releases are numbered from commit messages, so nothing has to be written back to a protected `main`. GitHub Container Registry and OpenID Connect were chosen over Docker Hub and a stored credential so the repository holds no secrets.

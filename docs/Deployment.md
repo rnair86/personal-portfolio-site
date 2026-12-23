@@ -2,13 +2,14 @@
 
 How this site is built, published, and hosted, and how to ship an update.
 
-The site runs as a Docker container on **Azure Container Apps** (Consumption plan). The image is stored on **Docker Hub**. The custom domain is managed in **Cloudflare** DNS, and Azure issues a free TLS certificate for it.
+The site runs as a Docker container on **Azure Container Apps** (Consumption plan). GitHub Actions builds the image and stores it on the **GitHub Container Registry**. The custom domain is managed in **Cloudflare** DNS, and Azure issues a free TLS certificate for it.
 
 | Item | Value |
 | --- | --- |
 | Live site | https://portfolio.rnair.dev |
 | Azure default URL | https://nair-portfolio.braverock-11a07c1e.eastus2.azurecontainerapps.io |
-| Docker Hub image | `docker.io/rnair86/portfolio` |
+| Image | `ghcr.io/rnair86/personal-portfolio-site` |
+| Images up to `v3` | `docker.io/rnair86/portfolio` |
 | Resource group | `rg-nair-portfolio` |
 | Container Apps environment | `nair-portfolio-env` |
 | Container app | `nair-portfolio` |
@@ -45,6 +46,8 @@ These project files make the app deployable as a container:
 The OpenRouter key is never baked into the image. It is supplied to the running container as an Azure secret.
 
 ## First-time deployment
+
+How the app was first created, from a laptop with a Docker Hub image. Needed only to rebuild the hosting from scratch.
 
 ### 1. Test the image locally
 
@@ -140,9 +143,9 @@ az containerapp update `
 
 With a minimum of 0 replicas, the app scales to zero when idle and compute stays inside Azure's free monthly allowance for a low-traffic site. The first visit after an idle period takes a few seconds while a replica starts.
 
-### 7. Point the HTTP health probe at `/api/health` (optional)
+### 7. Add the health probe
 
-Container Apps adds default TCP probes on port 3000, which are enough. To use the health route instead, add a probe in the Azure portal: container app → **Containers** → **Edit and deploy** → **Health probes**, with path `/api/health` and port `3000`.
+See **Pipeline setup** above.
 
 ## Custom domain: portfolio.rnair.dev
 
@@ -197,72 +200,64 @@ Issuing the certificate takes about 5 to 20 minutes. When `bindingType` shows `S
 
 ## Pushing an update
 
-The version is the major number in `package.json`, and it is the Docker tag. Releases are logged in `RELEASES.md`. To ship an update, commit your changes, bump the version, then run the release script, which lints, builds, pushes the image, deploys it, tags git, and logs the row:
+Merging a pull request into `main` deploys it. Nothing is run by hand.
 
-```powershell
-npm version major --no-git-tag-version
-git commit -am "Bump version"
-.\scripts
-elease.ps1 "one-line change summary"
-```
+1. Branch, commit with a Conventional Commit prefix, and open a pull request. The `ci` check lints, builds, builds the image and smoke tests it.
+2. Merge when the check is green. The **Deploy** workflow then:
+   - builds the image, smoke tests it and pushes `ghcr.io/rnair86/personal-portfolio-site:<commit SHA>`;
+   - points the container app at it and waits up to 5 minutes for `/api/health` to report that commit;
+   - restores the previous image if it does not, and fails the run;
+   - creates a GitHub Release with the next version number;
+   - asks the Digital Twin one question. A failure here turns the run red but does not roll back, because the cause is usually the OpenRouter key or credit.
 
-Use `.\scripts
-elease.ps1 -DryRun` to preview the steps. The manual steps below are what the script automates. Use a new image tag for every release; reusing a tag such as `latest` can leave the old image running.
+Changes that touch only Markdown or `docs/` do not deploy.
 
-### 1. Check the change locally
+### Version numbers
 
-```powershell
-npm run lint
-npm run build
-```
-
-### 2. Build and push the new image
-
-Use the version from `package.json`:
-
-```powershell
-$tag = "<next version>"
-docker build -t docker.io/rnair86/portfolio:$tag .
-docker push docker.io/rnair86/portfolio:$tag
-```
-
-Optional local check before pushing:
-
-```powershell
-docker run --rm --env-file .env -p 3000:3000 docker.io/rnair86/portfolio:$tag
-```
-
-### 3. Deploy the new image
-
-```powershell
-az containerapp update `
-  --name nair-portfolio `
-  --resource-group rg-nair-portfolio `
-  --image docker.io/rnair86/portfolio:$tag
-```
-
-The app is in single-revision mode. Azure starts the new revision and moves traffic to it once it is healthy. The OpenRouter secret, scaling settings, Docker Hub credentials, and custom domain all carry over.
-
-### 4. Verify
-
-```powershell
-Invoke-RestMethod https://portfolio.rnair.dev/api/health
-
-az containerapp revision list -n nair-portfolio -g rg-nair-portfolio `
-  --query "[].{name:name, active:properties.active, image:properties.template.containers[0].image, health:properties.healthState, created:properties.createdTime}" -o table
-```
-
-The newest revision should be active, healthy, and running the new tag.
+The number comes from commit messages since the last release: `feat:` raises the middle number, `!` or a `BREAKING CHANGE:` footer raises the first, anything else raises the last. Releases started at `v1.0.0`. `v1` to `v3` without dots are the earlier hand-made releases on Docker Hub, listed in `RELEASES.md`.
 
 ### Rolling back
 
-Point the app back at the previous tag:
+In GitHub, open **Actions** → **Redeploy a version** → **Run workflow** and enter a release such as `v1.2.0` (or `v3`). Then revert the bad commit through a pull request, or the next merge ships it again.
+
+If GitHub is unavailable, run this from a signed-in laptop:
 
 ```powershell
-az containerapp update `
-  --name nair-portfolio `
-  --resource-group rg-nair-portfolio `
-  --image docker.io/rnair86/portfolio:1
+az containerapp update -n nair-portfolio -g rg-nair-portfolio --image docker.io/rnair86/portfolio:3
+```
+
+To exercise the automatic rollback, run **Deploy** by hand with `simulate_failure` ticked while an older release is live.
+
+## Pipeline setup (once)
+
+GitHub signs in to Azure with OpenID Connect, so no secret is stored in GitHub.
+
+```powershell
+$rg = "rg-nair-portfolio"
+az identity create -n id-portfolio-deploy -g $rg
+
+$principalId = az identity show -n id-portfolio-deploy -g $rg --query principalId -o tsv
+az role assignment create --assignee-object-id $principalId --assignee-principal-type ServicePrincipal `
+  --role "Container Apps Contributor" --scope (az group show -n $rg --query id -o tsv)
+
+az identity federated-credential create --name github-production --identity-name id-portfolio-deploy -g $rg `
+  --issuer https://token.actions.githubusercontent.com `
+  --subject "repo:rnair86@43394033/personal-portfolio-site@1454750500:environment:production" `
+  --audiences api://AzureADTokenExchange
+```
+
+The subject includes numeric owner and repository IDs because this repository uses immutable OIDC subjects. If sign-in fails with `AADSTS700213`, copy the subject shown in the run log.
+
+In GitHub:
+
+- **Settings → Environments → production**, limited to the `main` branch, with variables `AZURE_CLIENT_ID` (`az identity show ... --query clientId`), `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`.
+- **Settings → Branches**, protect `main`: require a pull request, require the `ci` check on an up-to-date branch, include administrators.
+- **Packages → personal-portfolio-site → Package settings**, set visibility to **Public** after the first build. Azure pulls without signing in.
+
+In Azure, add a readiness probe on `/api/health`, so a broken revision never receives traffic. Export the container definition with `az containerapp show -n nair-portfolio -g $rg --query properties.template.containers`, add the probe below, wrap it as `{"properties":{"template":{"containers":[...]}}}` in a file, and apply it with `az containerapp update -n nair-portfolio -g $rg --yaml <file>`. Image deploys keep the probe.
+
+```json
+"probes": [{ "type": "Readiness", "httpGet": { "path": "/api/health", "port": 3000 }, "periodSeconds": 5, "failureThreshold": 6, "timeoutSeconds": 3 }]
 ```
 
 ## Changing secrets

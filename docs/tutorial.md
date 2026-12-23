@@ -148,12 +148,11 @@ Site/
 ├── package.json                ← scripts, dependencies, and the release version
 ├── next.config.ts              ← sets output: "standalone" for the Docker build
 ├── Dockerfile                  ← builds the production image
-├── Deployment.md               ← how the site is hosted and updated (Azure)
-├── RELEASES.md                 ← log of every released version
+├── docs/                       ← deployment guide, release history, this tutorial
 ├── README.md                   ← short project overview and live link
 ├── AGENTS.md / CLAUDE.md       ← guides for AI coding assistants working on the repo
 ├── scripts/
-│   └── release.ps1             ← build, push, deploy, tag, and log a release
+│   └── *.sh                    ← deploy, smoke test, and version numbering used by the pipeline
 ├── public/
 │   └── hero-infrastructure.png ← the hero background photo
 └── src/
@@ -1190,14 +1189,14 @@ Restart `npm run dev` after changing `.env`. Never commit this file; `.gitignore
 | Change the accent color | `--signal` in `src/app/globals.css` |
 | Change the hero headline | `src/components/Hero.tsx` |
 | Add or change a social link | `profile.ts`, plus `Nav.tsx` and `Contact.tsx` where it is displayed |
-| Ship a new version | `scripts/release.ps1` (see 7.1) |
+| Ship a new version | Merge a pull request into `main` (see 7.1) |
 | Change how the twin behaves | The rules in `src/lib/twin-prompt.ts` |
 | Change the suggested chat questions | `suggestions` in `src/components/DigitalTwin.tsx` |
 | Swap the AI model | `MODEL` in `src/app/api/chat/route.ts` |
 
 ### 7.1 Deploying and versioning
 
-The site runs as a **Docker container** on **Azure Container Apps**. A Docker **image** is a packaged copy of the built site; each image is stored on Docker Hub under a **tag** (`docker.io/rnair86/portfolio:2`), and Azure is told which tag to run. The full procedure, including the domain and secrets setup, is in `Deployment.md`.
+The site runs as a **Docker container** on **Azure Container Apps**. A Docker **image** is a packaged copy of the built site; each image is stored on the GitHub Container Registry under a **tag**, the commit it was built from, and Azure is told which tag to run. The full procedure, including the domain and secrets setup, is in `Deployment.md`, next to this file.
 
 Three details make this work:
 
@@ -1205,15 +1204,7 @@ Three details make this work:
 - `OPENROUTER_API_KEY` is **not** in the image. It is stored as an Azure secret and handed to the running container, and `.dockerignore` keeps `.env` and the personal PDFs out of the build.
 - `/api/health` lets you confirm a new version is up.
 
-**Version tracking.** The version is the major number in `package.json` (`2.0.0` means image tag `2` and git tag `v2`). `RELEASES.md` records each release's date, git commit, image digest, and Azure revision, so any version can be traced to the exact code behind it. To ship an update:
-
-```powershell
-npm version major --no-git-tag-version
-git commit -am "Bump version"
-.\scripts\release.ps1 "one-line change summary"
-```
-
-The script refuses to run with uncommitted changes or a version that already exists, then lints, builds, pushes, deploys, tags git, and appends the log row (add `-DryRun` to preview). To roll back, point Azure at an earlier tag.
+**Shipping an update.** Open a pull request. GitHub Actions lints, builds, and smoke tests it. Merging it into `main` deploys it, checks that the live site reports the new commit, restores the previous version if it does not, and creates a GitHub Release with the next version number. To roll back by hand, run the **Redeploy a version** workflow.
 
 ---
 
