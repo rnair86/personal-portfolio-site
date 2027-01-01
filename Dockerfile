@@ -36,7 +36,7 @@ COPY --from=builder /app/public ./public
 # Next.js loads pages by paths built at run time, so they are listed as entry points.
 RUN bun compile ./server.js ".next/server/**/*.js" --asset .next --asset public --outfile /out/server
 
-FROM alpine:3.24 AS runner
+FROM alpine:3.25 AS runner
 
 RUN apk add --no-cache libstdc++ libgcc && adduser -D -H app
 
